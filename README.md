@@ -1,5 +1,7 @@
 # Raw MCP Server for Postgres (no SDK)
 
+> **Part of [concord-agent-platform](https://github.com/Gaikarak/concord-agent-platform)**: this component is composed with eight others into one durable, approval-gated agent platform ([live demo](https://concord-agent-platform.onrender.com)).
+
 A Model Context Protocol server written directly against the JSON-RPC 2.0 wire format: stdio, newline-delimited frames, hand-rolled `initialize` / `ping` / `tools/list` / `tools/call`. Scoped auth and permissions on top.
 
 ## Architecture
