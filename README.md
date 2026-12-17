@@ -1,0 +1,44 @@
+# Raw MCP Server for Postgres (no SDK)
+
+A Model Context Protocol server written directly against the JSON-RPC 2.0 wire format: stdio, newline-delimited frames, hand-rolled `initialize` / `ping` / `tools/list` / `tools/call`. Scoped auth and permissions on top.
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+  participant C as Client (LLM host)
+  participant S as server.py
+  participant G as sqlguard
+  participant D as Postgres (read-only tx)
+  C->>S: initialize {_meta.authToken}
+  S->>S: sha256(token) → principal (scopes, table allowlist, row/time limits)
+  S-->>C: capabilities + serverInfo
+  C->>S: tools/list
+  S-->>C: only tools the principal's scopes allow
+  C->>S: tools/call query {sql}
+  S->>G: single stmt? SELECT only? tables ⊆ allowlist?
+  G-->>S: ok / denied
+  S->>D: SET TRANSACTION READ ONLY; statement_timeout; fetchmany(max_rows+1)
+  S-->>C: result (isError=true on SQL denial so the model can self-correct)
+```
+
+**Permission model**: token → principal → `{scopes: schema:read | db:read | db:write, tables, max_rows, timeout_ms}`. Tokens stored as SHA-256, compared in constant time. Missing scope → JSON-RPC error `-32002`; SQL policy denial → tool result with `isError: true`. Every call is appended to an audit JSONL with the principal.
+
+## What is verified (6 tests, all pass, over a real stdio subprocess)
+Handshake and bad-auth · parse/invalid-request/method-not-found/invalid-params codes · scope-filtered `tools/list` · multi-statement, comment-smuggling, CTE-into-forbidden-table, PRAGMA, DELETE-through-read-tool all denied · injection-looking *data* passes as data via bound params · UPDATE/DELETE without `WHERE` blocked · audit records denials.
+
+## Teardown
+
+**What broke / what I learned**
+* My first "attack" test (`… where name='x' -- ' ; drop table users`) failed, because the guard was right and my test was wrong: the comment swallows the payload, and the database sees the same harmless SELECT. Lesson: validate what the DB will *parse*, not what the string looks like.
+* A regex/tokenizer SQL guard is a **tripwire, not a boundary**. The real boundary is a least-privilege DB role plus `SET TRANSACTION READ ONLY` (tested at the executor level: a write through the read path raises even if the guard is bypassed).
+
+**Costs**: zero LLM spend. Latency is dominated by the DB; the protocol layer is a JSON parse and a hash.
+
+**Scope**: a deliberately small, SDK-free implementation of the tools primitive over stdio. Postgres and SQLite executors sit behind one interface (the test suite runs on the SQLite executor); point `--postgres-dsn` at a database with a least-privilege role for production use.
+
+## Run
+```
+pip install -r requirements.txt && python -m pytest -q
+python -m mcp_pg.server --auth principals.json --postgres-dsn postgresql://ro_user@host/db --audit audit.jsonl
+```
