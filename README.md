@@ -1,5 +1,7 @@
 # Raw MCP Server for Postgres (no SDK)
 
+[![CI](https://github.com/Gaikarak/pgmcp-raw/actions/workflows/ci.yml/badge.svg)](https://github.com/Gaikarak/pgmcp-raw/actions/workflows/ci.yml)
+
 > **Part of [concord-agent-platform](https://github.com/Gaikarak/concord-agent-platform)**: this component is composed with eight others into one durable, approval-gated agent platform ([live demo](https://concord-agent-platform.onrender.com)).
 
 A Model Context Protocol server written directly against the JSON-RPC 2.0 wire format: stdio, newline-delimited frames, hand-rolled `initialize` / `ping` / `tools/list` / `tools/call`. Scoped auth and permissions on top.
@@ -44,3 +46,8 @@ Handshake and bad-auth · parse/invalid-request/method-not-found/invalid-params 
 pip install -r requirements.txt && python -m pytest -q
 python -m mcp_pg.server --auth principals.json --postgres-dsn postgresql://ro_user@host/db --audit audit.jsonl
 ```
+
+## Evidence
+
+- CI runs on every push and pull request on Python 3.11 and 3.12 (lint, format check, tests); the full test log is attached to each run. Status: the badge at the top of this page.
+- [Recorded local run](docs/proof/test-run.txt) with the environment header: 6 passed, 3 skipped in 2.36s.

@@ -1,0 +1,22 @@
+# Recorded local test run
+# repo:     02-raw-mcp-postgres-server (working tree on top of commit c0ae082)
+# date:     2026-12-22T05:30Z
+# python:   3.13.2 Windows 11
+# command:  python -m pytest -v 
+# the CI workflow re-runs this on every push (Python 3.11 and 3.12); see the badge in the README
+
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+============================= test session starts =============================
+platform win32 -- Python 3.13.2, pytest-9.2.0, pluggy-1.7.0 -- C:\Python313\python.exe
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 9 items
+tests/test_postgres_live.py::test_pg_scoped_reads_allowlist_and_row_cap SKIPPED [ 11%]
+tests/test_postgres_live.py::test_pg_parameters_are_bound_not_interpolated SKIPPED [ 22%]
+tests/test_postgres_live.py::test_pg_write_path_and_read_only_transaction_boundary SKIPPED [ 33%]
+tests/test_protocol.py::test_handshake_and_bad_auth PASSED               [ 44%]
+tests/test_protocol.py::test_protocol_errors PASSED                      [ 55%]
+tests/test_protocol.py::test_scoped_tool_listing_and_forbidden PASSED    [ 66%]
+tests/test_protocol.py::test_read_rules_and_table_allowlist PASSED       [ 77%]
+tests/test_protocol.py::test_write_requires_where_and_persists PASSED    [ 88%]
+tests/test_protocol.py::test_read_tool_cannot_write_even_if_guard_bypassed PASSED [100%]
+======================== 6 passed, 3 skipped in 2.36s =========================

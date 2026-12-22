@@ -1,14 +1,56 @@
 """Static SQL guard. DEFENCE IN DEPTH ONLY: the real boundary is a least-privilege
 DB role + read-only transaction. This layer gives fast, readable denials and
 per-table allowlists before a query ever reaches the database."""
+
 import re
 
-READ_FORBIDDEN = {"insert", "update", "delete", "drop", "alter", "create", "truncate", "grant", "revoke",
-                  "copy", "call", "do", "vacuum", "attach", "detach", "pragma", "set", "reset", "lock",
-                  "pg_sleep", "pg_read_file", "pg_ls_dir", "lo_import", "lo_export", "dblink", "into"}
+READ_FORBIDDEN = {
+    "insert",
+    "update",
+    "delete",
+    "drop",
+    "alter",
+    "create",
+    "truncate",
+    "grant",
+    "revoke",
+    "copy",
+    "call",
+    "do",
+    "vacuum",
+    "attach",
+    "detach",
+    "pragma",
+    "set",
+    "reset",
+    "lock",
+    "pg_sleep",
+    "pg_read_file",
+    "pg_ls_dir",
+    "lo_import",
+    "lo_export",
+    "dblink",
+    "into",
+}
 WRITE_ALLOWED_FIRST = {"insert", "update", "delete"}
-ADMIN_FORBIDDEN = {"drop", "alter", "create", "truncate", "grant", "revoke", "copy", "call", "do", "attach",
-                   "detach", "pragma", "pg_read_file", "lo_import", "lo_export", "dblink"}
+ADMIN_FORBIDDEN = {
+    "drop",
+    "alter",
+    "create",
+    "truncate",
+    "grant",
+    "revoke",
+    "copy",
+    "call",
+    "do",
+    "attach",
+    "detach",
+    "pragma",
+    "pg_read_file",
+    "lo_import",
+    "lo_export",
+    "dblink",
+}
 
 
 class SqlDenied(Exception):
@@ -36,11 +78,11 @@ def _strip(sql: str) -> str:
                 j = sql.find(c, j)
                 if j == -1:
                     raise SqlDenied("unterminated quoted literal")
-                if sql[j + 1: j + 2] == c:  # doubled quote escape
+                if sql[j + 1 : j + 2] == c:  # doubled quote escape
                     j += 2
                     continue
                 break
-            out.append(" '' " if c == "'" else " " + sql[i + 1:j].lower().replace(" ", "_") + " ")
+            out.append(" '' " if c == "'" else " " + sql[i + 1 : j].lower().replace(" ", "_") + " ")
             i = j + 1
         elif c == "$" and re.match(r"\$[A-Za-z_]*\$", sql[i:]):
             raise SqlDenied("dollar-quoting not allowed")

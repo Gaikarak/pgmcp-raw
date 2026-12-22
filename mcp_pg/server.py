@@ -1,7 +1,11 @@
 """MCP server over stdio, speaking the protocol directly (spec rev 2025-06-18 subset):
 initialize / notifications/initialized / ping / tools/list / tools/call.
 Newline-delimited JSON-RPC 2.0. stdout carries ONLY protocol frames; logs go to stderr + audit file."""
-import json, os, sys, time
+
+import json
+import os
+import sys
+import time
 
 from . import jsonrpc as rpc
 from .auth import Authenticator, Principal
@@ -12,17 +16,41 @@ PROTOCOL_VERSION = "2025-06-18"
 SUPPORTED = {"2025-06-18", "2025-03-26", "2024-11-05"}
 
 TOOLS = {
-    "list_tables": {"scope": "schema:read", "description": "List tables you may access.",
-                    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False}},
-    "describe_table": {"scope": "schema:read", "description": "Columns of a table.",
-                       "inputSchema": {"type": "object", "properties": {"table": {"type": "string"}},
-                                       "required": ["table"], "additionalProperties": False}},
-    "query": {"scope": "db:read", "description": "Run a read-only SELECT. Use $-free '?'/%s placeholders via params.",
-              "inputSchema": {"type": "object", "properties": {"sql": {"type": "string"},
-                              "params": {"type": "array"}}, "required": ["sql"], "additionalProperties": False}},
-    "execute": {"scope": "db:write", "description": "Run INSERT/UPDATE/DELETE (UPDATE/DELETE need WHERE).",
-                "inputSchema": {"type": "object", "properties": {"sql": {"type": "string"},
-                                "params": {"type": "array"}}, "required": ["sql"], "additionalProperties": False}},
+    "list_tables": {
+        "scope": "schema:read",
+        "description": "List tables you may access.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    "describe_table": {
+        "scope": "schema:read",
+        "description": "Columns of a table.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"table": {"type": "string"}},
+            "required": ["table"],
+            "additionalProperties": False,
+        },
+    },
+    "query": {
+        "scope": "db:read",
+        "description": "Run a read-only SELECT. Use $-free '?'/%s placeholders via params.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"sql": {"type": "string"}, "params": {"type": "array"}},
+            "required": ["sql"],
+            "additionalProperties": False,
+        },
+    },
+    "execute": {
+        "scope": "db:write",
+        "description": "Run INSERT/UPDATE/DELETE (UPDATE/DELETE need WHERE).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"sql": {"type": "string"}, "params": {"type": "array"}},
+            "required": ["sql"],
+            "additionalProperties": False,
+        },
+    },
 }
 
 
@@ -67,9 +95,11 @@ class Server:
                 raise rpc.RpcError(rpc.UNAUTHORIZED, "authentication required")
             want = params.get("protocolVersion")
             self.audit(method=method, outcome="ok")
-            return {"protocolVersion": want if want in SUPPORTED else PROTOCOL_VERSION,
-                    "capabilities": {"tools": {"listChanged": False}},
-                    "serverInfo": {"name": "pg-mcp-raw", "version": "0.1.0"}}
+            return {
+                "protocolVersion": want if want in SUPPORTED else PROTOCOL_VERSION,
+                "capabilities": {"tools": {"listChanged": False}},
+                "serverInfo": {"name": "pg-mcp-raw", "version": "0.1.0"},
+            }
         if method == "notifications/initialized":
             self.initialized = True
             return None
@@ -79,8 +109,13 @@ class Server:
             raise rpc.RpcError(rpc.UNAUTHORIZED, "call initialize with credentials first")
         if method == "tools/list":
             # Least privilege: only advertise tools this principal may call.
-            return {"tools": [{"name": n, "description": t["description"], "inputSchema": t["inputSchema"]}
-                              for n, t in TOOLS.items() if t["scope"] in self.principal.scopes]}
+            return {
+                "tools": [
+                    {"name": n, "description": t["description"], "inputSchema": t["inputSchema"]}
+                    for n, t in TOOLS.items()
+                    if t["scope"] in self.principal.scopes
+                ]
+            }
         if method == "tools/call":
             return self.call_tool(params.get("name"), params.get("arguments") or {})
         raise rpc.RpcError(rpc.METHOD_NOT_FOUND, f"method not found: {method}")
@@ -118,7 +153,13 @@ class Server:
             return self._text(res)
         except SqlDenied as e:
             # Tool-level failure: reported IN the result so the model can self-correct.
-            self.audit(method="tools/call", tool=name, outcome="sql_denied", reason=str(e), sql=str(args.get("sql", ""))[:500])
+            self.audit(
+                method="tools/call",
+                tool=name,
+                outcome="sql_denied",
+                reason=str(e),
+                sql=str(args.get("sql", ""))[:500],
+            )
             return self._text({"error": str(e)}, is_error=True)
 
     def serve(self, inp=sys.stdin, out=sys.stdout):
@@ -134,6 +175,7 @@ class Server:
 
 def main():
     import argparse
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--auth", required=True, help="principals JSON")
     ap.add_argument("--audit", default=None)
@@ -143,9 +185,11 @@ def main():
     a = ap.parse_args()
     if a.postgres_dsn:
         from .db import PostgresExecutor
+
         db = PostgresExecutor(a.postgres_dsn)
     else:
         from .db import SqliteExecutor
+
         db = SqliteExecutor(a.sqlite)
     Server(db, Authenticator.from_file(a.auth), a.audit).serve()
 

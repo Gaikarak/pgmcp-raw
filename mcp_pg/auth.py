@@ -1,7 +1,10 @@
 """Scoped auth. Tokens are stored as SHA-256 hashes; comparison is constant-time.
 Scopes: schema:read, db:read, db:write. Each principal also has a table allowlist."""
-import hashlib, hmac, json
-from dataclasses import dataclass, field
+
+import hashlib
+import hmac
+import json
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -23,12 +26,17 @@ class Authenticator:
 
     @classmethod
     def from_file(cls, path: str) -> "Authenticator":
-        cfg = json.load(open(path, encoding="utf-8"))
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
         ps = {}
         for p in cfg["principals"]:
-            ps[p["token_sha256"]] = Principal(p["name"], frozenset(p["scopes"]),
-                                              None if p.get("tables") is None else frozenset(p["tables"]),
-                                              p.get("max_rows", 500), p.get("timeout_ms", 5000))
+            ps[p["token_sha256"]] = Principal(
+                p["name"],
+                frozenset(p["scopes"]),
+                None if p.get("tables") is None else frozenset(p["tables"]),
+                p.get("max_rows", 500),
+                p.get("timeout_ms", 5000),
+            )
         return cls(ps)
 
     def authenticate(self, token: str | None) -> Principal | None:
