@@ -39,7 +39,7 @@ Handshake and bad-auth · parse/invalid-request/method-not-found/invalid-params 
 
 **Costs**: zero LLM spend. Latency is dominated by the DB; the protocol layer is a JSON parse and a hash.
 
-**Scope**: a deliberately small, SDK-free implementation of the tools primitive over stdio. Postgres and SQLite executors sit behind one interface (the test suite runs on the SQLite executor); point `--postgres-dsn` at a database with a least-privilege role for production use.
+**Scope**: a deliberately small, SDK-free implementation of the tools primitive over stdio. Postgres and SQLite executors sit behind one interface (the suite runs on SQLite locally, and CI also runs it against a real Postgres 16 service); point `--postgres-dsn` at a database with a least-privilege role for production use.
 
 ## Run
 ```
@@ -51,3 +51,4 @@ python -m mcp_pg.server --auth principals.json --postgres-dsn postgresql://ro_us
 
 - CI runs on every push and pull request on Python 3.11 and 3.12 (lint, format check, tests); the full test log is attached to each run. Status: the badge at the top of this page.
 - [Recorded local run](docs/proof/test-run.txt) with the environment header: 6 passed, 3 skipped in 2.36s.
+- [Log of the CI run](docs/proof/ci-run.txt), where `tests/test_postgres_live.py` runs against a real `postgres:16` service container (scoped reads, bound parameters, write path, the `READ ONLY` transaction boundary and `statement_timeout`). Those three tests skip locally unless `PG_DSN` is set.

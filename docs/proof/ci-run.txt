@@ -1,0 +1,20 @@
+# Test log produced by GitHub Actions (ubuntu-latest, Python 3.12), run 50981990254
+# https://github.com/Gaikarak/pgmcp-raw/actions/runs/50981990254
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/pgmcp-raw/pgmcp-raw
+collecting ... collected 9 items
+
+tests/test_postgres_live.py::test_pg_scoped_reads_allowlist_and_row_cap PASSED [ 11%]
+tests/test_postgres_live.py::test_pg_parameters_are_bound_not_interpolated PASSED [ 22%]
+tests/test_postgres_live.py::test_pg_write_path_and_read_only_transaction_boundary PASSED [ 33%]
+tests/test_protocol.py::test_handshake_and_bad_auth PASSED               [ 44%]
+tests/test_protocol.py::test_protocol_errors PASSED                      [ 55%]
+tests/test_protocol.py::test_scoped_tool_listing_and_forbidden PASSED    [ 66%]
+tests/test_protocol.py::test_read_rules_and_table_allowlist PASSED       [ 77%]
+tests/test_protocol.py::test_write_requires_where_and_persists PASSED    [ 88%]
+tests/test_protocol.py::test_read_tool_cannot_write_even_if_guard_bypassed PASSED [100%]
+
+============================== 9 passed in 1.51s ===============================
