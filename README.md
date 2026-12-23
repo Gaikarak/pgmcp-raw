@@ -52,3 +52,5 @@ python -m mcp_pg.server --auth principals.json --postgres-dsn postgresql://ro_us
 - CI runs on every push and pull request on Python 3.11 and 3.12 (lint, format check, tests); the full test log is attached to each run. Status: the badge at the top of this page.
 - [Recorded local run](docs/proof/test-run.txt) with the environment header: 6 passed, 3 skipped in 2.36s.
 - [Log of the CI run](docs/proof/ci-run.txt), where `tests/test_postgres_live.py` runs against a real `postgres:16` service container (scoped reads, bound parameters, write path, the `READ ONLY` transaction boundary and `statement_timeout`). Those three tests skip locally unless `PG_DSN` is set.
+
+<a href="https://github.com/Gaikarak"><img src="https://raw.githubusercontent.com/Gaikarak/relapse/main/docs/images/signature.svg" alt="Designed and developed by Ak" width="260"></a>
